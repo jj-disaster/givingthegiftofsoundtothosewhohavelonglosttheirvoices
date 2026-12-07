@@ -23,11 +23,11 @@ struct MyGranularParameters {
     std::atomic<float> durationHi_ = 200.0f;
     std::atomic<float> panLo_ = -1.0f;
     std::atomic<float> panHi_ = 1.0f;
-    // RMS selection window (normalised 0..1 against rmsMax), derived from the
-    // top and bottom edges of the voice box. A grain only plays if the RMS of
-    // the section it landed on falls inside this window.
-    std::atomic<float> rmsLo_ = 0.0f;
-    std::atomic<float> rmsHi_ = 1.0f;
+    // Selection band (normalised 0..1), derived from the top and bottom edges
+    // of the voice box. A grain only plays if BOTH the instantaneous peak of
+    // its start sample and the RMS of the section around it fall inside this band.
+    std::atomic<float> selLo_ = 0.0f;
+    std::atomic<float> selHi_ = 1.0f;
 };
 
 struct GrainSample {
@@ -138,23 +138,28 @@ public:
             ageInSamples_ = 0;
 
 
-            const auto rmsLo = juce::jlimit (0.0f, 1.0f, parameters_->rmsLo_.load());
-            const auto rmsHi = juce::jlimit (0.0f, 1.0f, parameters_->rmsHi_.load());
-            const bool useRmsSelection = (rmsLo > 0.0f || rmsHi < 1.0f)
-                                      && grainSample.rmsMax > 0.0f
-                                      && grainSample.rmsBuffer.getNumSamples() > 0;
+            const auto selLo = juce::jlimit (0.0f, 1.0f, parameters_->selLo_.load());
+            const auto selHi = juce::jlimit (0.0f, 1.0f, parameters_->selHi_.load());
+            const bool useSelection = (selLo > 0.0f || selHi < 1.0f)
+                                   && grainSample.rmsMax > 0.0f
+                                   && grainSample.rmsBuffer.getNumSamples() > 0;
 
-            static constexpr int maxRmsChecks = 7;
+            static constexpr int maxPositionChecks = 7;
 
             auto& rng = juce::Random::getSystemRandom();
             bool positionFound = false;
 
-            for (int check = 0; check < maxRmsChecks; ++check)
+            for (int check = 0; check < maxPositionChecks; ++check)
             {
                 const double posNorm = pos + size * rng.nextDouble();
                 position_ = posNorm * bufferLength;
 
-                if (! useRmsSelection)
+                // Reject out-of-range positions before reading the peak/RMS at
+                // the candidate spot so we never read outside the audio buffer.
+                if (position_ < 0.0 || position_ >= (double) (bufferLength - 1))
+                    continue;
+
+                if (! useSelection)
                 {
                     positionFound = true;
                     break;
@@ -165,7 +170,16 @@ public:
                 const float normalisedRms = grainSample.rmsBuffer.getSample (0, rmsIndex)
                                           / grainSample.rmsMax;
 
-                if (normalisedRms >= rmsLo && normalisedRms <= rmsHi)
+                // Also require the sample at the start position to sit inside
+                // the box, so a quiet zero crossing can't be picked from an
+                // otherwise loud section. The source is peak-normalised to 1.0,
+                // so the instantaneous peak is already in the same 0..1 domain
+                // as the normalised RMS.
+                const float normalisedPeak = std::abs (readLinearInterpolated (grainSample.grainBuffer, 0,
+                                                                              position_));
+
+                if (normalisedRms >= selLo && normalisedRms <= selHi
+                    && normalisedPeak >= selLo && normalisedPeak <= selHi)
                 {
                     positionFound = true;
                     break;

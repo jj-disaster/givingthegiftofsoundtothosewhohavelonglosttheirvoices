@@ -213,7 +213,7 @@ void GranTestsAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         grainSynths[i]->parameters().pos_.store(x);
         grainSynths[i]->parameters().size_.store(sx);
 
-        //box vertical area selects corresponding rms values to come through for any given grain
+        //box vertical area selects the band of peak and RMS values that can come through for a grain
         const float boxBottom = juce::jlimit (0.0f, 1.0f, y);
         const float boxTop    = juce::jlimit (0.0f, 1.0f, y + sy);
 
@@ -223,9 +223,9 @@ void GranTestsAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         // If the box spans the centre line its selection includes RMS 0.
         const bool crossesCentre = boxBottom <= 0.5f && boxTop >= 0.5f;
 
-        grainSynths[i]->parameters().rmsLo_.store (crossesCentre ? 0.0f
+        grainSynths[i]->parameters().selLo_.store (crossesCentre ? 0.0f
         : juce::jmin (rmsAtBottom, rmsAtTop));
-        grainSynths[i]->parameters().rmsHi_.store (juce::jmax (rmsAtBottom, rmsAtTop));
+        grainSynths[i]->parameters().selHi_.store (juce::jmax (rmsAtBottom, rmsAtTop));
 
     }
     for (int i = 0; i < numVoices; i++) {
