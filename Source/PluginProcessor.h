@@ -6,11 +6,11 @@
 #include "MyGranularSynth.h"
 #include <BinaryData.h>
 //==============================================================================
-class GranTestsAudioProcessor final : public juce::AudioProcessor
+class GivingTheGiftAudioProcessor final : public juce::AudioProcessor
 {
 public:
-    GranTestsAudioProcessor();
-    ~GranTestsAudioProcessor() override;
+    GivingTheGiftAudioProcessor();
+    ~GivingTheGiftAudioProcessor() override;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
@@ -74,5 +74,5 @@ private:
     // Smoothed 1/sqrt(active voice count) gain, where a voice is one selection box.
     float voiceScale_ = 1.0f;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GranTestsAudioProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GivingTheGiftAudioProcessor)
 };

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(GranTests VERSION 0.0.1 LANGUAGES C CXX)
+project(GivingTheGift VERSION 0.0.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -97,6 +97,14 @@ juce_add_binary_data(AudioFileBinaryData
 # ---------------------------------------------------------------------------
 # Plugin target
 # ---------------------------------------------------------------------------
+# VST3 limits the displayed class name to 64 bytes. The full title is 53
+# characters, so it fits without truncation.
+set(PLUGIN_DISPLAY_NAME "GivingTheGiftOfSoundToThoseWhoHaveLongLostTheirVoices" CACHE STRING "Name shown in DAWs")
+# Keep the product name short: it becomes the bundle/app file name and
+# CFBundleName. The full title stays the plugin display name.
+set(PLUGIN_PRODUCT_NAME "GivingTheGift" CACHE STRING "Bundle/product file name")
+set(PLUGIN_DESCRIPTION "Giving the Gift of Sound to Those Who Have Long Lost Their Voices" CACHE STRING "Plugin description")
+
 # AU is only available on Apple platforms. Requesting it elsewhere is ignored
 # by JUCE, but keeping the list explicit makes the supported formats obvious.
 set(PLUGIN_FORMATS VST3 Standalone)
@@ -127,7 +135,9 @@ juce_add_plugin(${PROJECT_NAME}
         PLUGIN_MANUFACTURER_CODE Iccc
         PLUGIN_CODE Sint
         FORMATS ${PLUGIN_FORMATS}
-        PRODUCT_NAME "GranTests"
+        PRODUCT_NAME "${PLUGIN_PRODUCT_NAME}"
+        PLUGIN_NAME "${PLUGIN_DISPLAY_NAME}"
+        DESCRIPTION "${PLUGIN_DESCRIPTION}"
 )
 
 # How we want our SourceFiles to appear in our IDE

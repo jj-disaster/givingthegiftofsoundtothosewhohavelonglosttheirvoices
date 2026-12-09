@@ -3,7 +3,7 @@
 
 juce::AudioProcessorValueTreeState::ParameterLayout
 //creates all the audio value tree params
-GranTestsAudioProcessor::createParameterLayout() {
+GivingTheGiftAudioProcessor::createParameterLayout() {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
     layout.add (std::make_unique<juce::AudioParameterFloat>(juce::ParameterID { "gain", 1 },
         "master gain",
@@ -70,7 +70,7 @@ GranTestsAudioProcessor::createParameterLayout() {
     return layout;
 }
 
-GranTestsAudioProcessor::GranTestsAudioProcessor()
+GivingTheGiftAudioProcessor::GivingTheGiftAudioProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput ("Input", juce::AudioChannelSet::stereo(), true)
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true))
@@ -154,23 +154,23 @@ GranTestsAudioProcessor::GranTestsAudioProcessor()
     }
 }
 
-GranTestsAudioProcessor::~GranTestsAudioProcessor()
+GivingTheGiftAudioProcessor::~GivingTheGiftAudioProcessor()
 {
 }
 
 
 //==============================================================================
-void GranTestsAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
+void GivingTheGiftAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     juce::ignoreUnused (sampleRate, samplesPerBlock);
     for (auto& s : grainSynths) s->prepare (sampleRate);
 }
 
-void GranTestsAudioProcessor::releaseResources()
+void GivingTheGiftAudioProcessor::releaseResources()
 {
 }
 
-bool GranTestsAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+bool GivingTheGiftAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
     const auto output = layouts.getMainOutputChannelSet();
 
@@ -181,7 +181,7 @@ bool GranTestsAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts
     return layouts.getMainInputChannelSet() == output;
 }
 
-void GranTestsAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
+void GivingTheGiftAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
     juce::ignoreUnused (buffer, midiMessages);
     buffer.clear();
@@ -246,23 +246,23 @@ void GranTestsAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
 }
 
 //==============================================================================
-juce::AudioProcessorEditor* GranTestsAudioProcessor::createEditor()
+juce::AudioProcessorEditor* GivingTheGiftAudioProcessor::createEditor()
 {
-    return new GranTestsAudioProcessorEditor (*this);
+    return new GivingTheGiftAudioProcessorEditor (*this);
 }
 
-bool GranTestsAudioProcessor::hasEditor() const
+bool GivingTheGiftAudioProcessor::hasEditor() const
 {
     return true;
 }
 
 //==============================================================================
-void GranTestsAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
+void GivingTheGiftAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     juce::ignoreUnused (destData);
 }
 
-void GranTestsAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
+void GivingTheGiftAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     juce::ignoreUnused (data, sizeInBytes);
 }
@@ -270,5 +270,5 @@ void GranTestsAudioProcessor::setStateInformation (const void* data, int sizeInB
 //==============================================================================
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
-    return new GranTestsAudioProcessor();
+    return new GivingTheGiftAudioProcessor();
 }

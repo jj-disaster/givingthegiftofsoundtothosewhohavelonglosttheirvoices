@@ -1,4 +1,4 @@
-# GranTests
+# Giving the Gift of Sound to Those Who Have Long Lost Their Voices
 
 > **Status: README outline.** These are notes for what the final README needs to
 > cover, not finished documentation.
@@ -32,7 +32,12 @@
   - `COPY_PLUGIN_AFTER_BUILD` defaults to `OFF`.
   - `VST3_COPY_DIR` is only used when copying is enabled.
 - Say where the built artefacts live:
-  `build/GranTests_artefacts/...`.
+  `build/GivingTheGift_artefacts/...`.
+- Note the plugin display name is 53 characters, which fits the VST3 64-byte
+  class-name limit. The bundle/product file name stays short
+  (`GivingTheGift`) so CFBundleName and file paths stay manageable.
+  `PLUGIN_DISPLAY_NAME` and `PLUGIN_PRODUCT_NAME` can be overridden if a
+  different split is wanted.
 - Mention Debug/Release configuration for single-config vs multi-config
   generators.
 

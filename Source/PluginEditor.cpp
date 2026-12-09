@@ -1,29 +1,29 @@
 #include "PluginEditor.h"
 
 //==============================================================================
-GranTestsAudioProcessorEditor::GranTestsAudioProcessorEditor (GranTestsAudioProcessor& p)
+GivingTheGiftAudioProcessorEditor::GivingTheGiftAudioProcessorEditor (GivingTheGiftAudioProcessor& p)
     : AudioProcessorEditor (&p), audioProcessor (p)
 {
     waveformDisplay.setSample (audioProcessor.getGrainSample());
     addAndMakeVisible (waveformDisplay);
-    voiceBoxOverlay.setParameters (audioProcessor.apvts, GranTestsAudioProcessor::getNumVoices());
+    voiceBoxOverlay.setParameters (audioProcessor.apvts, GivingTheGiftAudioProcessor::getNumVoices());
     addAndMakeVisible (voiceBoxOverlay);
     setResizable (true, true);
     setResizeLimits (300, 200, 1600, 1000);
     setSize (600, 400);
 }
 
-GranTestsAudioProcessorEditor::~GranTestsAudioProcessorEditor()
+GivingTheGiftAudioProcessorEditor::~GivingTheGiftAudioProcessorEditor()
 {
 }
 
 //==============================================================================
-void GranTestsAudioProcessorEditor::paint (juce::Graphics& g)
+void GivingTheGiftAudioProcessorEditor::paint (juce::Graphics& g)
 {
     g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
 }
 
-void GranTestsAudioProcessorEditor::resized()
+void GivingTheGiftAudioProcessorEditor::resized()
 {
     const auto waveformBounds = getLocalBounds();
     

@@ -5,20 +5,20 @@
 #include "VoiceBoxOverlay.h"
 
 //==============================================================================
-class GranTestsAudioProcessorEditor final : public juce::AudioProcessorEditor
+class GivingTheGiftAudioProcessorEditor final : public juce::AudioProcessorEditor
 {
 public:
-    explicit GranTestsAudioProcessorEditor (GranTestsAudioProcessor&);
-    ~GranTestsAudioProcessorEditor() override;
+    explicit GivingTheGiftAudioProcessorEditor (GivingTheGiftAudioProcessor&);
+    ~GivingTheGiftAudioProcessorEditor() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
 
 private:
-    GranTestsAudioProcessor& audioProcessor;
+    GivingTheGiftAudioProcessor& audioProcessor;
 
     WaveformDisplay waveformDisplay;
     VoiceBoxOverlay voiceBoxOverlay;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GranTestsAudioProcessorEditor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GivingTheGiftAudioProcessorEditor)
 };
