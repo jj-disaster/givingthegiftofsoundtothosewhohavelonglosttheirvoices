@@ -23,9 +23,6 @@ struct MyGranularParameters {
     std::atomic<float> durationHi_ = 200.0f;
     std::atomic<float> panLo_ = -1.0f;
     std::atomic<float> panHi_ = 1.0f;
-    // RMS selection window (normalised 0..1 against rmsMax), derived from the
-    // top and bottom edges of the voice box. A grain only plays if the RMS of
-    // the section it landed on falls inside this window.
     std::atomic<float> rmsLo_ = 0.0f;
     std::atomic<float> rmsHi_ = 1.0f;
 };
@@ -50,7 +47,7 @@ struct GrainSample {
 //for the ones that are inside the threshold
 //i guess just sorting them and then grab between the bottom and top of the selection area
 
-inline void computeRmsBuffer (GrainSample& sample, double windowMs = 20.0)
+inline void computeRmsBuffer (GrainSample& sample, double windowMs = 5.0)
 {
     const int numSamples = sample.grainBuffer.getNumSamples();
     sample.rmsBuffer.setSize (1, numSamples);
@@ -65,11 +62,11 @@ inline void computeRmsBuffer (GrainSample& sample, double windowMs = 20.0)
     float* rms = sample.rmsBuffer.getWritePointer (0);
 
 
-    std::vector<double> prefixSquares ((size_t) numSamples + 1, 0.0);
+    std::vector<double> prefixSquares (static_cast<size_t> (numSamples) + 1, 0.0);
     for (int i = 0; i < numSamples; ++i)
     {
         const double s = data[i];
-        prefixSquares[(size_t) i + 1] = prefixSquares[(size_t) i] + s * s;
+        prefixSquares[static_cast<size_t> (i) + 1] = prefixSquares[static_cast<size_t> (i)] + s * s;
     }
 
     const int halfWindow = windowSamples / 2;
@@ -81,13 +78,13 @@ inline void computeRmsBuffer (GrainSample& sample, double windowMs = 20.0)
         int end   = juce::jmin (numSamples, start + windowSamples);
         start     = juce::jmax (0, end - windowSamples);
 
-        const double sum = prefixSquares[(size_t) end] - prefixSquares[(size_t) start];
-        const double value = std::sqrt (sum / (double) juce::jmax (1, end - start));
-        rms[i] = (float) value;
-        maxRms = juce::jmax (maxRms, value);
+        const double sum = prefixSquares[static_cast<size_t> (end)] - prefixSquares[static_cast<size_t> (start)];
+        const double value = std::sqrt (sum / juce::jmax (1, end - start));
+        rms[i] = static_cast<float> (value);
+        maxRms = juce::jmax (maxRms, value*1.3);
     }
 
-    sample.rmsMax = (float) maxRms;
+    sample.rmsMax = static_cast<float> (maxRms);
 }
 
 class MyGrainSound : public SynthesiserSound
@@ -120,14 +117,14 @@ public:
     {
         if (auto* grainSound = dynamic_cast<MyGrainSound*> (sound))
         {
-            DBG("note");
+            // DBG("note");
             currentSound_ = grainSound;
 
 
             const auto& grainSample = grainSound->getSample();
             const int bufferLength  = grainSample.grainBuffer.getNumSamples();
 
-
+            //param load
             const auto pos = parameters_->pos_.load();
             const auto size = parameters_->size_.load();
             const auto durLo = parameters_->durationLo_.load();
@@ -140,18 +137,24 @@ public:
 
             const auto rmsLo = juce::jlimit (0.0f, 1.0f, parameters_->rmsLo_.load());
             const auto rmsHi = juce::jlimit (0.0f, 1.0f, parameters_->rmsHi_.load());
+
+            //don't break if rms is broken
             const bool useRmsSelection = (rmsLo > 0.0f || rmsHi < 1.0f)
                                       && grainSample.rmsMax > 0.0f
                                       && grainSample.rmsBuffer.getNumSamples() > 0;
 
-            static constexpr int maxRmsChecks = 7;
+            //amount of times to try to search for a spot in the selection that passes the rms check, just personal taste, not technically the most honest way
+            //of translating the interaction but I think it gets sonically closer to what i want when i interact with it
+            static constexpr int maxRmsChecks = 10;
 
             auto& rng = juce::Random::getSystemRandom();
             bool positionFound = false;
-
+            //rms check
             for (int check = 0; check < maxRmsChecks; ++check)
             {
+                //0-1
                 const double posNorm = pos + size * rng.nextDouble();
+                //scaled to sample to be able to use as index
                 position_ = posNorm * bufferLength;
 
                 if (! useRmsSelection)
@@ -161,7 +164,7 @@ public:
                 }
 
                 const int rmsIndex = juce::jlimit (0, grainSample.rmsBuffer.getNumSamples() - 1,
-                                                   (int) position_);
+                                                   static_cast<int> (position_));
                 const float normalisedRms = grainSample.rmsBuffer.getSample (0, rmsIndex)
                                           / grainSample.rmsMax;
 
@@ -174,14 +177,15 @@ public:
 
             if (! positionFound)
             {
-                // No suitable spot found within the check budget: drop the grain.
+                //give up
                 currentSound_ = nullptr;
                 clearCurrentNote();
                 return;
             }
 
+            //random length
             duration_ = toSamples(durLo + (durHi - durLo) * rng.nextDouble());
-
+            //random panning
             auto pan = panLo + (panHi - panLo) * rng.nextFloat();
             pan = (pan + 1.0f) / 2.0f;
             panL_ = sqrt(1-pan);
@@ -195,7 +199,7 @@ public:
             clearCurrentNote();
         }
     }
-
+    //renders the audio of each grain
     void renderNextBlock(juce::AudioBuffer<float> &outputBuffer, int startSample, int numSamples) override {
         if (currentSound_ == nullptr) return;
 
@@ -215,15 +219,16 @@ public:
             const float sampleL = readLinearInterpolated(grainBuffer, 0, position_);
             const float sampleR = sampleL;
 
-            const auto envPhase = ageInSamples_ / (double) duration_;
+            const auto envPhase = ageInSamples_ / duration_;
+            //windowing
             const auto envValue = grainEnvelope.getSample(0, envPhase * grainEnvelope.getNumSamples());
             const int numChan =outputBuffer.getNumChannels();
             if (numChan > 0)
-                outputBuffer.addSample(0, startSample + samp, sampleL * envValue * panL_ * 1/16);
+                outputBuffer.addSample(0, startSample + samp, sampleL * envValue * panL_ * 0.0625f);
             if (numChan > 1)
-                outputBuffer.addSample(1, startSample + samp, sampleR * envValue * panR_ * 1/16);
-
-            position_ += static_cast<double>(sample.sampleRate) / getSampleRate();
+                outputBuffer.addSample(1, startSample + samp, sampleR * envValue * panR_ * 0.0625f);
+            //increment age and position in sample
+            position_ += (sample.sampleRate) / getSampleRate();
             ageInSamples_++;
         }
     }
@@ -252,7 +257,7 @@ private:
     }
 
     inline double toSamples(double ms) {
-        return static_cast<double>(ms * 0.001 * getSampleRate());
+        return ms * 0.001 * getSampleRate();
     }
 };
 
@@ -261,26 +266,27 @@ class MyGranularSynth {
         MyGranularSynth(int midiNote,std::shared_ptr<const GrainSample> sample)
             : note_(midiNote)
         {
-            static constexpr int maxGrains = 100;
+            static constexpr int maxGrains = 1000;
             for ( int i = 0; i < maxGrains; ++i ) {
                 synth_.addVoice(new MyGrainVoice(&params_));
             }
             synth_.addSound(new MyGrainSound(std::move(sample),note_));
         }
         juce::MidiBuffer noteBuffer_;
-        double triggerPhaseSamples_ = 0.0f;
+        double triggerPhaseSamples_ = 0.0;
         void prepare(double sampleRate) {
             synth_.setCurrentPlaybackSampleRate(sampleRate);
             noteBuffer_.ensureSize(512);
             triggerPhaseSamples_ = 0;
         }
+        //handles the triggering of individual grains (and calls the rendering of them)
         void render(juce::AudioBuffer<float>& out, const juce::MidiBuffer& midi, int startSample, int numSamples) {
             noteBuffer_.clear();
             // DBG("onoff" + juce::String(int(params_.on_.load())));
             if (params_.on_.load()>= 0.5) {
                 // DBG("render");
                 const double sr = synth_.getSampleRate();
-                const double hz = juce::jlimit (0.01, sr * 0.5, (double) params_.rate_.load());
+                const double hz = juce::jlimit (0.01, sr * 0.5, static_cast<double> (params_.rate_.load()));
 
                 const double period = sr/hz;
                 double next = period - triggerPhaseSamples_;
@@ -288,7 +294,7 @@ class MyGranularSynth {
                 while (next < numSamples) {
                     noteBuffer_.addEvent (
                         juce::MidiMessage::noteOn(
-                            1 , note_, static_cast<uint8> (127)  ),startSample + (int) std::floor(next));
+                            1 , note_, static_cast<uint8> (127)  ),startSample + static_cast<int> (std::floor(next)));
                     next += period;
                 }
 

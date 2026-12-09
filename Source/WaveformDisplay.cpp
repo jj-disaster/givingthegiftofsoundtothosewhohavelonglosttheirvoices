@@ -27,29 +27,29 @@ namespace
 
         // One value per pixel column (max RMS in that column) so long buffers
         // stay cheap to draw.
-        std::vector<float> columnMax ((size_t) numColumns, 0.0f);
+        std::vector<float> columnMax (static_cast<size_t> (numColumns), 0.0f);
 
         for (int col = 0; col < numColumns; ++col)
         {
-            const auto start = (int) ((juce::int64) col * numSamples / numColumns);
+            const auto start = static_cast<int> (static_cast<juce::int64> (col) * numSamples / numColumns);
             const auto end   = juce::jmax (start + 1,
-                                           (int) ((juce::int64) (col + 1) * numSamples / numColumns));
+                                           static_cast<int> (static_cast<juce::int64> (col + 1) * numSamples / numColumns));
 
             float value = 0.0f;
 
             for (int i = start; i < juce::jmin (end, numSamples); ++i)
                 value = juce::jmax (value, rms[i]);
 
-            columnMax[(size_t) col] = juce::jlimit (0.0f, 1.0f, value / grainSample.rmsMax);
+            columnMax[static_cast<size_t> (col)] = juce::jlimit (0.0f, 1.0f, value / grainSample.rmsMax);
         }
 
         juce::Path envelope;
-        const auto xAt = [&] (int col) { return area.getX() + (float) col; };
+        const auto xAt = [&] (int col) { return area.getX() + static_cast<float> (col); };
 
         for (int col = 0; col < numColumns; ++col)
         {
             const auto x = xAt (col);
-            const auto y = centreY - columnMax[(size_t) col] * halfHeight;
+            const auto y = centreY - columnMax[static_cast<size_t> (col)] * halfHeight;
 
             if (col == 0)
                 envelope.startNewSubPath (x, y);
@@ -58,7 +58,7 @@ namespace
         }
 
         for (int col = numColumns - 1; col >= 0; --col)
-            envelope.lineTo (xAt (col), centreY + columnMax[(size_t) col] * halfHeight);
+            envelope.lineTo (xAt (col), centreY + columnMax[static_cast<size_t> (col)] * halfHeight);
 
         envelope.closeSubPath();
 

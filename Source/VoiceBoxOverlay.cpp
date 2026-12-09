@@ -132,7 +132,7 @@ void VoiceBoxOverlay::setParameters (juce::AudioProcessorValueTreeState& state, 
         v.sy = state.getParameter ("sizeY" + idx);
         v.on = state.getParameter ("on"    + idx);
 
-        auto& rng = juce::Random::getSystemRandom();
+        juce::Random rng (i * 0x9E3779B97F4A7C15LL + 0x1234);
         v.colour = juce::Colour::fromHSV (rng.nextFloat(),
                                           0.6f + 0.35f * rng.nextFloat(),
                                           0.85f + 0.15f * rng.nextFloat(),
@@ -158,7 +158,7 @@ void VoiceBoxOverlay::updateBoxes()
         const auto active = value (voices[i].on) >= 0.5f;
 
         if (active && ! boxes[i]->isDragging())
-            boxes[i]->setBounds (boxBounds ((int) i));
+            boxes[i]->setBounds (boxBounds (static_cast<int> (i)));
 
         boxes[i]->setVisible (active);
     }
@@ -171,7 +171,7 @@ juce::Rectangle<int> VoiceBoxOverlay::boxBounds (int index) const
     if (area.isEmpty())
         return {};
 
-    const auto& v = voices[(size_t) index];
+    const auto& v = voices[static_cast<size_t> (index)];
     const auto x = value (v.x), y = value (v.y), sx = value (v.sx), sy = value (v.sy);
 
     const juce::Rectangle<float> box (area.getX() + x * area.getWidth(),
@@ -190,7 +190,7 @@ void VoiceBoxOverlay::boxMoved (int index, juce::Rectangle<int> bounds)
     if (r.isEmpty())
         return;
 
-    auto& v = voices[(size_t) index];
+    auto& v = voices[static_cast<size_t> (index)];
 
     setValue (v.x,  (r.getX() - area.getX()) / area.getWidth());
     setValue (v.y,  1.0f - (r.getBottom() - area.getY()) / area.getHeight());
@@ -200,7 +200,7 @@ void VoiceBoxOverlay::boxMoved (int index, juce::Rectangle<int> bounds)
 
 void VoiceBoxOverlay::removeBox (int index)
 {
-    setValue (voices[(size_t) index].on, 0.0f);
+    setValue (voices[static_cast<size_t> (index)].on, 0.0f);
     updateBoxes();
 }
 
@@ -216,7 +216,7 @@ void VoiceBoxOverlay::createBox (juce::Rectangle<int> bounds)
     {
         if (value (voices[i].on) < 0.5f)
         {
-            boxMoved ((int) i, r);
+            boxMoved (static_cast<int> (i), r);
             setValue (voices[i].on, 1.0f);
             updateBoxes();
             return;

@@ -82,9 +82,9 @@ GranTestsAudioProcessor::GranTestsAudioProcessor()
 
     //grabs binary
     auto stream = std::make_unique<juce::MemoryInputStream>(
-        BinaryData::sax_wav,
-        BinaryData::sax_wavSize,
-        false // false = do not copy raw bytes, just read them
+        BinaryData::horns_wav,
+        BinaryData::horns_wavSize,
+        false
     );
 
     // createReaderFor takes ownership of 'stream' and deletes it when done, replacing it with a reader
@@ -100,7 +100,7 @@ GranTestsAudioProcessor::GranTestsAudioProcessor()
     grainBufferLength = lengthInSamples;
 
     //prep the grainSample_ buffer to be filled
-    grainSample_->grainBuffer.setSize (1, (int) reader->lengthInSamples);
+    grainSample_->grainBuffer.setSize (1, static_cast<int> (reader->lengthInSamples));
     //write the information from the reader in to the grainSample_ object, calls from a pointer
     reader->read(
     &grainSample_->grainBuffer,
@@ -136,28 +136,22 @@ GranTestsAudioProcessor::GranTestsAudioProcessor()
 
     //apvts calls
     for (size_t i = 0; i < posX.size(); ++i)
-        posX[i] = apvts.getRawParameterValue ("x" + juce::String ((int) i));
+        posX[i] = apvts.getRawParameterValue ("x" + juce::String (static_cast<int> (i)));
 
     for (size_t i = 0; i < posY.size(); ++i)
-        posY[i] = apvts.getRawParameterValue ("y" + juce::String ((int) i));
+        posY[i] = apvts.getRawParameterValue ("y" + juce::String (static_cast<int> (i)));
     for (size_t i = 0; i < sizeX.size(); ++i)
-        sizeX[i]= apvts.getRawParameterValue ("sizeX" + juce::String((int) i));
+        sizeX[i]= apvts.getRawParameterValue ("sizeX" + juce::String (static_cast<int> (i)));
     for (size_t i = 0; i < sizeY.size(); ++i)
-        sizeY[i]= apvts.getRawParameterValue ("sizeY" + juce::String((int) i));
+        sizeY[i]= apvts.getRawParameterValue ("sizeY" + juce::String (static_cast<int> (i)));
     for (size_t i = 0; i < sizeY.size(); ++i)
-        rate[i]= apvts.getRawParameterValue ("rate" + juce::String((int) i));
+        rate[i]= apvts.getRawParameterValue ("rate" + juce::String (static_cast<int> (i)));
     masterVolume = apvts.getRawParameterValue ("gain");
     for (size_t i = 0; i < numVoices; i++)
         on[i] = apvts.getRawParameterValue ("on" + juce::String (i));
     for (int i = 0; i < numVoices; i++) {
         grainSynths[i]=std::make_unique<MyGranularSynth>(60+i, grainSample_);
     }
-
-
-
-
-
-
 }
 
 GranTestsAudioProcessor::~GranTestsAudioProcessor()
@@ -223,20 +217,20 @@ void GranTestsAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         // If the box spans the centre line its selection includes RMS 0.
         const bool crossesCentre = boxBottom <= 0.5f && boxTop >= 0.5f;
 
-        grainSynths[i]->parameters().rmsLo_.store (crossesCentre ? 0.0f
-        : juce::jmin (rmsAtBottom, rmsAtTop));
+        grainSynths[i]->parameters().rmsLo_.store (crossesCentre ? 0.0f: juce::jmin (rmsAtBottom, rmsAtTop));
         grainSynths[i]->parameters().rmsHi_.store (juce::jmax (rmsAtBottom, rmsAtTop));
 
     }
+    //actually rendering audio
     for (int i = 0; i < numVoices; i++) {
 
         grainSynths[i]->render (buffer, midiMessages, 0, buffer.getNumSamples());
     }
 
+    //scaling the entire audio based on number of active voices, with smoothing so the audio doesn't pop
+    const float targetScale = 1.0f / std::sqrt (static_cast<float> (juce::jmax (1, activeVoices)));
 
-    const float targetScale = 1.0f / std::sqrt ((float) juce::jmax (1, activeVoices));
-
-    const float smoothing = 1.0f - std::exp (-1.0f / (0.015f * (float) getSampleRate()));
+    const float smoothing = 1.0f - std::exp (-1.0f / (0.015f * static_cast<float> (getSampleRate())));
 
     const int numSamples = buffer.getNumSamples();
     const int numChannels = buffer.getNumChannels();
@@ -249,20 +243,6 @@ void GranTestsAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         for (int ch = 0; ch < numChannels; ++ch)
             channels[ch][samp] *= voiceScale_;
     }
-
-
-
-    //     auto freq = juce::jmap (y, 0.0f, 1.0f, 20.0f, 500.0f);
-    //     voiceBank.setVoiceFreq(i, freq);
-    //
-    // }
-    // for (int i = 0; i < numVoices; ++i) {
-    //     voiceBank.setVoiceAmp (i, 0.1f);
-    // }
-    // if (buffer.getNumChannels() > 0)
-    //     voiceBank.renderBlock (buffer.getArrayOfWritePointers(),
-    //                                 buffer.getNumChannels(),
-    //                                 buffer.getNumSamples());
 }
 
 //==============================================================================
@@ -288,7 +268,6 @@ void GranTestsAudioProcessor::setStateInformation (const void* data, int sizeInB
 }
 
 //==============================================================================
-// This creates new instances of the plugin.
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
     return new GranTestsAudioProcessor();

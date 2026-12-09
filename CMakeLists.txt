@@ -53,7 +53,8 @@ set(SourceFiles
 juce_add_binary_data(AudioFileBinaryData
         SOURCES
         "Audio/guitar.wav"
-        "Audio/sax.wav")
+        "Audio/sax.wav"
+        "Audio/horns.wav")
 
 # Change these to your own preferences
 juce_add_plugin(${PROJECT_NAME}

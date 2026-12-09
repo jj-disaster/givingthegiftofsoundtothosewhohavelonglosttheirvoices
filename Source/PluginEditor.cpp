@@ -26,7 +26,7 @@ void GranTestsAudioProcessorEditor::paint (juce::Graphics& g)
 void GranTestsAudioProcessorEditor::resized()
 {
     const auto waveformBounds = getLocalBounds();
-
+    
     waveformDisplay.setBounds (waveformBounds);
     voiceBoxOverlay.setBounds (waveformBounds);
 }
