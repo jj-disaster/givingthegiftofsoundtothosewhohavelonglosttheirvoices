@@ -1,67 +1,124 @@
-# Giving the Gift of Sound to Those Who Have Long Lost Their Voices
+# givingthegiftofsoundtothosewhohavelonglosttheirvoices
+GivingTheGift (abbreviated for readability) is a strange granulator plugin built on [JUCE](https://github.com/juce-framework/JUCE). 
+At its core, its a granular plugin driven by bounds, with positions and sizes instead of midi, enabling the exploration of an audio file in some kind of multidimensional manner.
 
-> **Status: README outline.** These are notes for what the final README needs to
-> cover, not finished documentation.
+<p align="center">
+  <img src="assets/screenshot.png" alt="GivingTheGift interface" width="800">
+</p>
 
-## Overview
-- One-sentence description of the granulator and its "bounds/areas instead of
-  knobs" concept.
-- What it is built with: JUCE plugin, STK-based granular engine.
-- Supported plugin formats: Standalone, VST3, AU on macOS.
-- Optional: screenshot or short demo link.
+## Philosophy
+By giving these unspoken for digital constructs the ability to make sound, and thus giving them some kind of external, nonintrinsic meaning, 
+we reconcile with our emotional connection to more abstract digital concepts. This "plugin" is not truly designed to be a plugin; it builds to .vst3 yes,
+but its functionality as an audio plugin more or less ends there.
+It functions closer to an interactive art piece, a complete whole to be observed and interacted with, not to be used as 
+a tool for musical creation. This piece is a part of my own reckoning with music and more specifically song-writing as an artistic act, 
+attempting to aid me in reframing the way I think about making 'sound art'. 
+
+From a design perspective, I'm attracted to simplistic aesthetics, and alternatives modes of designing plugins. I'm attracted to the lack of UI elements, simple boxes, and bnw waveform display. 
+This stepping away from the knobs, sliders, and buttons is a critical part of the design process of this piece. 
+I'm also interested in the most pure translation of artistic concept to art form, so there is no additional audio processing that occurs, each granular engine writes audio straight from the sample audio buffer to the output buffer.
+Not every parameter needs to be modified, or even engaged with at once, and the interaction design is a critical part of building *interactive* art (:p).
+Although this project was not designed to be shown at some kind of interactive art open call (not nearly novel enough imo), I think its primary function is as a personal interface.
+It shifts the way that you think about audio, and I also think it sounds really pretty. 
+I've had a lot of fun messing around with it, creating different sonic landscapes by selecting different timbres from the input sample.
+
+As a note on the use of multidimensional vs two-dimensional, I have ideas on shifting this project to 3d. 
+In some earlier versions of this project, I had implemented a 3d system, but decided to take the design process slower and stick to feeling very confident and intentional about each aspect of the plugin, rather than jumping to novel goals early on, and missing out on the opportunity to design something that feels very connected to my artistic practice.
+
+#### ON AI
+I wrote the code myself. I used Deepseek v4.1 Flash to help me understand some of the juce and c++ concepts, and to debug some issues. I also used it to help me configure CMake, and some Git stuff (#larp).
+I'm still very personally conflicted around using LLM's inside my work as a creative technologist in any capacity.
+
+#### Special Thanks To:
+- **Mike Mulshine**, and his Audio Plugin Development class at Calarts, who provided me guidance and wisdom while going through the devlopment process, especially in relation to the interface, and the narrowing of the project goals
+- **Ilai Gilbert**, who helped distill and clarify my ideas around the interaction translation, in particular around the Y relation to the sample
+## Technical Note
+- Built on JUCE, an open-source c++ library for managing realtime digital signal processing (dsp) 
+and making audio plugins that can be opened inside of digital audio workstations (DAW's)
+- This is my first time making any kind of audio plugin (I'm kind of fucking stupid)
 
 ## Requirements
-- CMake 3.24 or newer.
-- A C++20 compiler / IDE toolchain.
-- JUCE 8.0.15. It is fetched automatically on first configure; no manual
-  install needed.
-- macOS: Xcode Command Line Tools.
-- Windows: Visual Studio 2022 (or Build Tools) with the C++ workload.
-- Linux: ALSA/X11/freetype development packages (list the exact package names).
-- State that STK does **not** need to be installed separately; it is vendored.
+- CMake 3.24+
+- A C++20 compiler
+- JUCE 8.0.15. (cmake will grab this for u <3)
 
-## Build
-- Fresh-clone commands:
-  - `cmake -S . -B build`
-  - `cmake --build build --config Release`
-- Note that the first configure downloads JUCE and therefore needs network
-  access.
-- Explain the local-JUCE override:
-  `-DJUCE_DIR=/path/to/JUCE`.
-- Explain the plugin-copy options:
-  - `COPY_PLUGIN_AFTER_BUILD` defaults to `OFF`.
-  - `VST3_COPY_DIR` is only used when copying is enabled.
-- Say where the built artefacts live:
-  `build/GivingTheGift_artefacts/...`.
-- Note the plugin display name is 53 characters, which fits the VST3 64-byte
-  class-name limit. The bundle/product file name stays short
-  (`GivingTheGift`) so CFBundleName and file paths stay manageable.
-  `PLUGIN_DISPLAY_NAME` and `PLUGIN_PRODUCT_NAME` can be overridden if a
-  different split is wanted.
-- Mention Debug/Release configuration for single-config vs multi-config
-  generators.
+## Setup
+```aiignore bash
+# clone
+git clone https://github.com/jj-disaster/givingthegiftofsoundtothosewhohavelonglosttheirvoices.git
 
-## Running / Installing
-- How to run the Standalone target.
-- Where to put the VST3/AU for a DAW.
-- Note that DAWs may need a plugin rescan.
-- Note that audio samples are embedded via JUCE binary data.
+# configure the project and download JUCE
+cmake -S . -B build
 
-## Project Layout
-- `Source/` — plugin processor, editor, granular synth, UI overlays.
-- `Audio/` — WAV files compiled into the binary.
-- `stk/` — vendored Synthesis ToolKit 5.0.0 with local patches.
-- `release-archives/` — packaged release build(s).
-- `CMakeLists.txt` — build configuration.
+#OR 
 
-## Third-Party Code and Licensing
-- STK 5.0.0 is vendored and locally modified. Keep `stk/LICENSE` and call out
-  the modifications.
-- JUCE 8.0.15 is dual-licensed (GPLv3 / commercial). The repository `LICENSE`
-  is MIT, so clarify how JUCE licensing is handled for distributed builds.
-- State the provenance/license of the audio samples.
+# use this with a dir to juce if you don't wanna install a copy of it
+cmake -S . -B build -DJUCE_DIR="DIRECTORYTOJUCE"
 
-## Known Limitations / Tested Platforms
-- List which OSes and toolchains have actually been tested.
-- Mention any platform-specific behavior or unsupported formats.
-- Note that the build has not been verified on Windows/Linux unless it has.
+# run the build
+cmake --build build --config Release
+# builds to build/GivingTheGift_artefacts/...
+#add -DCOPY_PLUGIN_AFTER_BUILD=ON to make it copy to your system plugin folder
+# add -DVST3_COPY_DIR="DIRHERE" to add a custom path
+```
+
+## Running
+- I build it in C-Lion, idk how to use it in other IDE's/Compilers really
+- If you don't have a DAW, or other vst host readily available, 
+you can compile to a standalone and just run it as an application
+- You can also run it from CLion.
+  - to do this, cmake-> reload cmake project
+  - select standalone or ALL, and press the arrow. 
+  - it should just open :)
+- you can of course do it without CLion, this is just for friends that are using it
+
+
+
+## How to use
+- Selections make the noise
+- To create a new selection (max 16), click and drag on the plugin anywhere outside of a selection
+- Click on a selection to move it, and click on the edges to resize it
+- Shift + click on a selection to delete it
+
+## How it works
+- Each selection is an individual [granular](https://en.wikipedia.org/wiki/Granular_synthesis) engine, spawning individual little grains of the base audio sample
+- The bounds of the selection are both translated very visually.
+- the x position selects where grains from the sample are grabbed, and the x bounds shows the area that the engine will randomly select from
+- the y position is a little bit more complicated, it grabs from the verticality of the waveform
+- the y bounds looks at the loudness of the waveform, and if theres a part of the waveform that is inside of that volume selection, it will play the grain. The plugin searches a couple times within the x bounds to find any parts of the sample that would fit the y bounds
+
+### Example of Y Bounds
+
+<p align="center">
+  <img src="assets/yBoundsExample1.png" alt="GivingTheGift interface" width="800">
+</p>
+No grains will spawn, as the waveform does not fall inside of the y bounds of the selection.
+
+
+<p align="center">
+  <img src="assets/yBoundsExample2.png" alt="GivingTheGift interface" width="800">
+</p>
+The audio output from this selection will be thin, because it's attempting to only grab from a couple valid spots where the waveform falls inside of the selection, grabbing only the loudest parts of that section of the sample
+
+
+<p align="center">
+  <img src="assets/yBoundsExample3.png" alt="GivingTheGift interface" width="800">
+</p>
+The selection just grabs any sample start position within its x bounds, because the y bounds include the entire waveform.
+<p align="center">
+  <img src="assets/yBoundsExample4.png" alt="GivingTheGift interface" width="800">
+</p>
+This example only grabs the quietest parts of the sample, missing sharp transients, note attacks, and grabbing more body, resonance and breath. 
+This is one of my favorite parts about building this strange approach to granular synthesis, is the shift in volume is not just a volume change, it's a timbral change as well. 
+
+Try making a box, then resize it to see how the texture of the audio shifts! 
+Try making a tall and narrow selection box, and move it to different parts of the sample to hear how the harmonic information shifts.
+
+## Feature List
+- up to 16 granular engines, which all produce small grains of audio based on the bounds of a corresponding multidimensional selection.
+- loudness and position selection based on selection bounds
+- entirely graphical interface, lacking any traditional form of knob/slider/button/menu
+
+## Technical notes
+The y bounds selection algo is grabbing from a seperate [RMS](https://en.wikipedia.org/wiki/Root_mean_square) (loudness measurement) buffer. It's technically not the most honest way of doing it, 
+and a process to include both rms and a proper waveform sampling process is in the works. One of the main issues with just a sample based approach is that, although more visually honest, it does not give the same kind of auditory response, which is of course a large design consideration.

@@ -1,5 +1,5 @@
-#ifndef ICCC_STK_MYGRANULARSYNTH_H
-#define ICCC_STK_MYGRANULARSYNTH_H
+#ifndef ICCC_MYGRANULARSYNTH_H
+#define ICCC_MYGRANULARSYNTH_H
 
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -314,4 +314,4 @@ class MyGranularSynth {
         juce::Synthesiser synth_;
         JUCE_DECLARE_NON_COPYABLE(MyGranularSynth)
 };
-#endif //ICCC_STK_MYGRANULARSYNTH_H
+#endif //ICCC_MYGRANULARSYNTH_H

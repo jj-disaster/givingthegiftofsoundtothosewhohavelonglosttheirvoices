@@ -15,12 +15,10 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS Debug Release RelWithDebInfo MinSizeRel)
 endif()
 
-# ---------------------------------------------------------------------------
-# JUCE
-# Use a local checkout when JUCE_DIR is provided, otherwise fetch a pinned
-# JUCE release so a clean clone can configure without any manual setup.
-# ---------------------------------------------------------------------------
-set(JUCE_DIR "" CACHE PATH "Optional path to a local JUCE checkout")
+
+# Use a local JUCE when JUCE_DIR is provided, otherwise grab JUCE  8.0.15.
+
+set(JUCE_DIR "" CACHE PATH "Optional path to local JUCE")
 
 if(JUCE_DIR)
     message(STATUS "Using local JUCE checkout: ${JUCE_DIR}")
@@ -39,43 +37,6 @@ else()
     FetchContent_MakeAvailable(JUCE)
 endif()
 
-# ---------------------------------------------------------------------------
-# STK
-# STK is vendored in stk/ and contains local patches, so it is compiled from
-# source here rather than fetched.
-# ---------------------------------------------------------------------------
-set(STK_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/stk/include")
-set(STK_SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/stk/src")
-
-# Collect STK sources but exclude drivers, sockets, and threading code that
-# JUCE handles for us.
-file(GLOB STK_SOURCES CONFIGURE_DEPENDS "${STK_SRC_DIR}/*.cpp")
-list(FILTER STK_SOURCES EXCLUDE REGEX "Rt(Audio|Midi|WvIn|WvOut|Tcp|Udp).*")
-list(FILTER STK_SOURCES EXCLUDE REGEX "(Thread|Mutex|Socket|Tcp).*")
-
-add_library(stk_core OBJECT ${STK_SOURCES})
-target_include_directories(stk_core PUBLIC ${STK_INCLUDE_DIR})
-target_compile_features(stk_core PUBLIC cxx_std_20)
-
-# Required when the object files are linked into the plugin shared libraries.
-set_target_properties(stk_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
-
-# Platform definitions used by STK's realtime backends. The excluded Rt*
-# files will not use them, but they keep the remaining STK headers consistent.
-if(WIN32)
-    target_compile_definitions(stk_core PRIVATE __WINDOWS_MM__)
-elseif(APPLE)
-    target_compile_definitions(stk_core PRIVATE __MACOSX_CORE__)
-else()
-    target_compile_definitions(stk_core PRIVATE __LINUX_ALSA__)
-endif()
-
-# Force STK to use 32-bit floats natively inside StkFrames.
-target_compile_definitions(stk_core PUBLIC __FITSTK_FLOAT__)
-
-# ---------------------------------------------------------------------------
-# Sources and binary data
-# ---------------------------------------------------------------------------
 set(SourceFiles
         Source/PluginProcessor.cpp
         Source/PluginProcessor.h
@@ -88,32 +49,29 @@ set(SourceFiles
         Source/VoiceBoxOverlay.cpp
 )
 
+#audio written to binary
 juce_add_binary_data(AudioFileBinaryData
         SOURCES
         "Audio/guitar.wav"
         "Audio/sax.wav"
         "Audio/horns.wav")
 
-# ---------------------------------------------------------------------------
-# Plugin target
-# ---------------------------------------------------------------------------
-# VST3 limits the displayed class name to 64 bytes. The full title is 53
-# characters, so it fits without truncation.
+#plugin name
 set(PLUGIN_DISPLAY_NAME "GivingTheGiftOfSoundToThoseWhoHaveLongLostTheirVoices" CACHE STRING "Name shown in DAWs")
-# Keep the product name short: it becomes the bundle/app file name and
-# CFBundleName. The full title stays the plugin display name.
+
+#product name != display name
 set(PLUGIN_PRODUCT_NAME "GivingTheGift" CACHE STRING "Bundle/product file name")
 set(PLUGIN_DESCRIPTION "Giving the Gift of Sound to Those Who Have Long Lost Their Voices" CACHE STRING "Plugin description")
 
-# AU is only available on Apple platforms. Requesting it elsewhere is ignored
-# by JUCE, but keeping the list explicit makes the supported formats obvious.
+#au if you really want it
 set(PLUGIN_FORMATS VST3 Standalone)
 if(APPLE)
     list(PREPEND PLUGIN_FORMATS AU)
 endif()
 
-# Copying plugins outside the build directory is opt-in so the project builds
-# on machines without write access to the system plugin folders.
+# Copying plugins outside the build directory is optional so the project builds
+# without write access to the system plugin folders.
+
 option(COPY_PLUGIN_AFTER_BUILD "Copy built plugins to the system plugin folder" OFF)
 set(VST3_COPY_DIR "" CACHE PATH "Optional VST3 copy destination (only used when COPY_PLUGIN_AFTER_BUILD is ON)")
 
@@ -140,7 +98,7 @@ juce_add_plugin(${PROJECT_NAME}
         DESCRIPTION "${PLUGIN_DESCRIPTION}"
 )
 
-# How we want our SourceFiles to appear in our IDE
+# SourceFiles appearance in IDE
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${SourceFiles})
 
 # Make the SourceFiles buildable
@@ -158,7 +116,6 @@ target_compile_definitions(${PROJECT_NAME}
 target_link_libraries(${PROJECT_NAME}
         PUBLIC
         AudioFileBinaryData
-        stk_core
         juce::juce_audio_basics
         juce::juce_audio_formats
         juce::juce_audio_devices
