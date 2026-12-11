@@ -1,6 +1,6 @@
 # givingthegiftofsoundtothosewhohavelonglosttheirvoices
 GivingTheGift (abbreviated for readability) is a strange granulator plugin built on [JUCE](https://github.com/juce-framework/JUCE). 
-At its core, its a granular plugin driven by bounds, with positions and sizes instead of midi, enabling the exploration of an audio file in some kind of multidimensional manner.
+At its core, its a granular plugin driven by bounds, with positions and sizes instead of midi, enabling the exploration of an audio file in some kind of multidimensional manner. [Plugin Showcase](https://youtu.be/VWrKm72e_JA)
 
 <p align="center">
   <img src="assets/screenshot.png" alt="GivingTheGift interface" width="800">
