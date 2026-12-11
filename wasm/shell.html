@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GivingTheGift — Web Demo</title>
+    <link rel="icon" href="data:,">
+    <style>
+      :root { color-scheme: dark; }
+
+      html, body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0b0b0d;
+        color: #e9e9ec;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+
+      #chrome {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 16px 20px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        align-items: baseline;
+        pointer-events: none;
+        z-index: 10;
+      }
+
+      .title {
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+      }
+
+      .title .dim { color: #77777f; font-weight: 400; }
+
+      .sub {
+        font-size: 12px;
+        line-height: 1.5;
+        color: #8b8b94;
+        max-width: 760px;
+      }
+
+      #overlay {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding-bottom: 34px;
+        pointer-events: none;
+        z-index: 11;
+        transition: opacity 0.6s ease;
+      }
+
+      .hint {
+        padding: 10px 16px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 999px;
+        background: rgba(18, 18, 22, 0.82);
+        font-size: 13px;
+        letter-spacing: 0.01em;
+        color: #e9e9ec;
+        backdrop-filter: blur(6px);
+      }
+
+      #status {
+        position: fixed;
+        bottom: 12px;
+        left: 16px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        z-index: 12;
+        font-size: 12px;
+        color: #83838c;
+        pointer-events: none;
+      }
+
+      .spinner {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.18);
+        border-top-color: #d8d8de;
+        animation: spin 0.8s linear infinite;
+      }
+
+      @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+  <body>
+    <div id="chrome">
+      <div class="title">GivingTheGift<span class="dim">ofSound</span></div>
+      <div class="sub">
+        drag on the waveform to create a grain field · click a box to move it ·
+        drag its edges to resize · shift-click to delete
+      </div>
+    </div>
+
+    <div id="overlay"><div class="hint">Click anywhere to enable audio</div></div>
+
+    <div id="status">
+      <span class="spinner" id="spinner"></span>
+      <span id="statusText">Loading…</span>
+    </div>
+
+    <script type="text/javascript">
+      var statusText = document.getElementById('statusText');
+      var spinner = document.getElementById('spinner');
+      var overlay = document.getElementById('overlay');
+
+      function setStatus(text) {
+        if (!text) {
+          spinner.style.display = 'none';
+          statusText.textContent = '';
+          return;
+        }
+        statusText.textContent = text;
+      }
+
+      // Hide the "click to enable audio" hint on the first interaction. The
+      // click itself still reaches the JUCE canvas and the OpenAL backend's
+      // own user-interaction listener.
+      ['mousedown', 'touchstart', 'keydown'].forEach(function (event) {
+        window.addEventListener(event, function () {
+          if (overlay) overlay.style.opacity = '0';
+        }, { once: true });
+      });
+
+      var Module = {
+        print: function () { console.log.apply(console, arguments); },
+        printErr: function () { console.error.apply(console, arguments); },
+        setStatus: setStatus,
+        monitorRunDependencies: function (left) {
+          if (left > 0) setStatus('Preparing… (' + left + ')');
+        },
+        onRuntimeInitialized: function () { setStatus(''); }
+      };
+
+      window.onerror = window.onunhandledrejection = function () {
+        setStatus('Exception thrown — see the browser console');
+      };
+    </script>
+
+    {{{ SCRIPT }}}
+  </body>
+</html>

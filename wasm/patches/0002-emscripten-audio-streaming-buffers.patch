@@ -1,0 +1,57 @@
+diff --git a/modules/juce_audio_devices/native/juce_emscripten_Audio.cpp b/modules/juce_audio_devices/native/juce_emscripten_Audio.cpp
+index 7a1e2e1..85a486e 100644
+--- a/modules/juce_audio_devices/native/juce_emscripten_Audio.cpp
++++ b/modules/juce_audio_devices/native/juce_emscripten_Audio.cpp
+@@ -137,7 +137,23 @@ public:
+                 if (status)
+                 {
+                     state = StatePlaying;
+-                    
++
++                    formatBuffer = new int16[bufferSize * numOut];
++                    buffersIn  = new float*[16];
++                    buffersOut = new float*[16];
++                    for (int i = 0; i < numOut; i ++)
++                        buffersOut[i] = new float[bufferSize];
++
++                    // Initialise every buffer with silence *before* queueing it.
++                    // Recent Emscripten OpenAL builds reject queueing a buffer
++                    // with a different format than the queue template, and the
++                    // generated buffers have no format until alBufferData runs.
++                    std::fill (formatBuffer, formatBuffer + bufferSize * numOut, (int16) 0);
++
++                    for (int i = 0; i < numBuffers; i ++)
++                        alBufferData (buffers[i], parent->format, formatBuffer,
++                                      bufferSize * 2 * numOut, parent->frequency);
++
+                     alSourceQueueBuffers (source, numBuffers, buffers);
+                     alSourcePlay (source);
+                     if ((parent->errorCode = alGetError()) != AL_NO_ERROR)
+@@ -145,12 +161,6 @@ public:
+                         DBG("OpenAL error occurred when starting to play.");
+                         return StatusError;
+                     }
+-
+-                    formatBuffer = new int16[bufferSize * numOut];
+-                    buffersIn  = new float*[16];
+-                    buffersOut = new float*[16];
+-                    for (int i = 0; i < numOut; i ++)
+-                        buffersOut[i] = new float[bufferSize];
+                 }
+             }
+             if (state == StatePlaying)
+@@ -359,12 +369,12 @@ public:
+     BigInteger getActiveOutputChannels () const override
+     {
+         BigInteger b;
+-        b.setRange (0, numIn, true);
++        b.setRange (0, numOut, true);
+         return b;
+     }
+     BigInteger getActiveInputChannels () const override {
+         BigInteger b;
+-        b.setRange (0, numOut, true);
++        b.setRange (0, numIn, true);
+         return b;
+     }
+ 

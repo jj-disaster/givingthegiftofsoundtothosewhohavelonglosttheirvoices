@@ -1,11 +1,12 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "JuceCompat.h"
 
 juce::AudioProcessorValueTreeState::ParameterLayout
 //creates all the audio value tree params
 GivingTheGiftAudioProcessor::createParameterLayout() {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
-    layout.add (std::make_unique<juce::AudioParameterFloat>(juce::ParameterID { "gain", 1 },
+    layout.add (std::make_unique<juce::AudioParameterFloat>(juce_compat::parameterID ("gain"),
         "master gain",
         juce::NormalisableRange<float> { 0.f, 1.0f, 0.f },
             1.0f));
@@ -14,7 +15,7 @@ GivingTheGiftAudioProcessor::createParameterLayout() {
         const juce::String idx = "x" +juce::String (i);
 
         layout.add (std::make_unique<juce::AudioParameterFloat> (
-            juce::ParameterID { idx, 1 },
+            juce_compat::parameterID (idx),
             "x" + juce::String (i),
             juce::NormalisableRange<float> { 0.f, 1.0f, 0.f },
             0.0f));
@@ -24,7 +25,7 @@ GivingTheGiftAudioProcessor::createParameterLayout() {
     for (int i = 0; i < numVoices; i++ ){
         const juce::String idy = "y" +juce::String (i);
         layout.add (std::make_unique<juce::AudioParameterFloat> (
-            juce::ParameterID { idy, 1 },
+            juce_compat::parameterID (idy),
             "y" + juce::String (i),
             juce::NormalisableRange<float> { 0.f, 1.0f, 0.f },
             0.5f));
@@ -33,7 +34,7 @@ GivingTheGiftAudioProcessor::createParameterLayout() {
     for (int i = 0; i < numVoices; i++ ){
         const juce::String idy = "sizeX" +juce::String (i);
         layout.add (std::make_unique<juce::AudioParameterFloat> (
-            juce::ParameterID { idy, 1 },
+            juce_compat::parameterID (idy),
             "sizeX" + juce::String (i),
             juce::NormalisableRange<float> { 0.f, 1.0f, 0.f },
             0.0f));
@@ -42,7 +43,7 @@ GivingTheGiftAudioProcessor::createParameterLayout() {
     for (int i = 0; i < numVoices; i++ ){
         const juce::String idy = "sizeY" +juce::String (i);
         layout.add (std::make_unique<juce::AudioParameterFloat> (
-            juce::ParameterID { idy, 1 },
+            juce_compat::parameterID (idy),
             "sizeY" + juce::String (i),
             juce::NormalisableRange<float> { 0.f, 1.0f, 0.f },
             0.1f));
@@ -51,7 +52,7 @@ GivingTheGiftAudioProcessor::createParameterLayout() {
     for (int i = 0; i < numVoices; i++ ){
         const juce::String idy = "on" +juce::String (i);
         layout.add (std::make_unique<juce::AudioParameterFloat> (
-            juce::ParameterID { idy, 1 },
+            juce_compat::parameterID (idy),
             "on" + juce::String (i),
             juce::NormalisableRange<float> { 0.f, 1.0f, 0.f },
             0.0f));
@@ -60,7 +61,7 @@ GivingTheGiftAudioProcessor::createParameterLayout() {
     for (int i = 0; i < numVoices; i++ ){
         const juce::String idy = "rate" +juce::String (i);
         layout.add (std::make_unique<juce::AudioParameterFloat> (
-            juce::ParameterID { idy, 1 },
+            juce_compat::parameterID (idy),
             "rate" + juce::String (i),
             juce::NormalisableRange<float> { 0.f, 1000.0f, 0.f },
             300.0f));
@@ -88,8 +89,13 @@ GivingTheGiftAudioProcessor::GivingTheGiftAudioProcessor()
     );
 
     // createReaderFor takes ownership of 'stream' and deletes it when done, replacing it with a reader
+   #if JUCE_MAJOR_VERSION < 6
+    std::unique_ptr<juce::AudioFormatReader> reader(
+        formatManager.createReaderFor(stream.release()));
+   #else
     std::unique_ptr<juce::AudioFormatReader> reader(
         formatManager.createReaderFor(std::move(stream)));
+   #endif
         if (reader == nullptr) {
             jassertfalse;
             DBG("failed reading audio file");
@@ -125,7 +131,7 @@ GivingTheGiftAudioProcessor::GivingTheGiftAudioProcessor()
     grainSample_->grainEnvelope.setSize(1, grainEnvelopeSizeSamples);
     const auto grainEnvStart = grainSample_->grainEnvelope.getWritePointer(0);
     std::fill (grainEnvStart, grainEnvStart + grainEnvelopeSizeSamples, 1.0f);
-    const dsp::WindowingFunction<float> window (grainEnvelopeSizeSamples, dsp::WindowingFunction<float>::hann);
+    dsp::WindowingFunction<float> window (grainEnvelopeSizeSamples, dsp::WindowingFunction<float>::hann);
     window.multiplyWithWindowingTable (grainEnvStart, grainEnvelopeSizeSamples);
 
     // Make the rms buffer for y detection

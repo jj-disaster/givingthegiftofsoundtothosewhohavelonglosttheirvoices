@@ -15,16 +15,18 @@ using namespace juce;
 
 
 struct MyGranularParameters {
-    std::atomic<float> rate_  = 30.f;
-    std::atomic<float> on_ = 0;
-    std::atomic<float> pos_ = 0.0f;
-    std::atomic<float> size_ = 0.0f;
-    std::atomic<float> durationLo_ = 20.0f;
-    std::atomic<float> durationHi_ = 200.0f;
-    std::atomic<float> panLo_ = -1.0f;
-    std::atomic<float> panHi_ = 1.0f;
-    std::atomic<float> rmsLo_ = 0.0f;
-    std::atomic<float> rmsHi_ = 1.0f;
+    // Brace initialisation is used here because newer libc++ (Emscripten)
+    // rejects copy-initialisation of std::atomic from a scalar.
+    std::atomic<float> rate_ { 30.f };
+    std::atomic<float> on_ { 0 };
+    std::atomic<float> pos_ { 0.0f };
+    std::atomic<float> size_ { 0.0f };
+    std::atomic<float> durationLo_ { 20.0f };
+    std::atomic<float> durationHi_ { 200.0f };
+    std::atomic<float> panLo_ { -1.0f };
+    std::atomic<float> panHi_ { 1.0f };
+    std::atomic<float> rmsLo_ { 0.0f };
+    std::atomic<float> rmsHi_ { 1.0f };
 };
 
 struct GrainSample {

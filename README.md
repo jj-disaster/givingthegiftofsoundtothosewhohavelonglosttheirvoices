@@ -43,7 +43,7 @@ and making audio plugins that can be opened inside of digital audio workstations
 - JUCE 8.0.15. (cmake will grab this for u <3)
 
 ## Setup
-```aiignore bash
+```bash
 # clone
 git clone https://github.com/jj-disaster/givingthegiftofsoundtothosewhohavelonglosttheirvoices.git
 
@@ -72,7 +72,18 @@ you can compile to a standalone and just run it as an application
   - it should just open :)
 - you can of course do it without CLion, this is just for friends that are using it
 
+## Web demo (WebAssembly)
+The plugin can also be compiled as a standalone WebAssembly app that runs the real editor in the browser via Emscripten. See [`wasm/README.md`](wasm/README.md) for details.
 
+```bash
+cd wasm
+./fetch_juce.sh     # fetch the JUCE 5.4.7 browser port + compatibility patches
+make                # requires an activated Emscripten SDK
+node serve.mjs      # serve with the COOP/COEP headers pthreads needs
+# open http://127.0.0.1:8080 and click once to enable audio
+```
+
+The web target uses the [Dreamtonics JUCE Emscripten port](https://github.com/Dreamtonics/juce_emscripten) because it implements a browser GUI backend. The [anthem-audio `juce-with-wasm-subset`](https://github.com/anthem-audio/juce-with-wasm-subset) fork was also evaluated, but it is headless (no `ComponentPeer`/font backend), so it cannot render this plugin's interface. The desktop JUCE 8 build is unchanged.
 
 ## How to use
 - Selections make the noise

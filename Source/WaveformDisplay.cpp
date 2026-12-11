@@ -1,13 +1,59 @@
 #include "WaveformDisplay.h"
+#include "JuceCompat.h"
 
 #if JUCE_DEBUG
 #include <vector>
 #endif
 
 //==============================================================================
-#if JUCE_DEBUG
 namespace
 {
+    // Draws a min/max waveform directly from the in-memory sample. This avoids
+    // JUCE's AudioThumbnail (which is desktop-only in the Emscripten JUCE fork)
+    // and keeps the web build free of background thumbnail threads.
+    void drawWaveform (juce::Graphics& g,
+                       juce::Rectangle<int> area,
+                       const juce::AudioBuffer<float>& buffer)
+    {
+        const int numSamples = buffer.getNumSamples();
+        const int numChannels = buffer.getNumChannels();
+
+        if (numSamples <= 0 || numChannels <= 0 || area.isEmpty())
+            return;
+
+        const int numColumns = juce::jmax (1, area.getWidth());
+        const float centreY = area.getCentreY();
+        const float halfHeight = area.getHeight() * 0.5f;
+
+        for (int col = 0; col < numColumns; ++col)
+        {
+            const auto start = static_cast<int> (static_cast<juce::int64> (col) * numSamples / numColumns);
+            const auto end   = juce::jmax (start + 1,
+                                           static_cast<int> (static_cast<juce::int64> (col + 1) * numSamples / numColumns));
+
+            float minValue = 0.0f;
+            float maxValue = 0.0f;
+
+            for (int ch = 0; ch < numChannels; ++ch)
+            {
+                const float* data = buffer.getReadPointer (ch);
+
+                for (int i = start; i < juce::jmin (end, numSamples); ++i)
+                {
+                    minValue = juce::jmin (minValue, data[i]);
+                    maxValue = juce::jmax (maxValue, data[i]);
+                }
+            }
+
+            const float x  = area.getX() + static_cast<float> (col);
+            const float y1 = centreY - maxValue * halfHeight;
+            const float y2 = centreY - minValue * halfHeight;
+
+            g.drawLine (x, y1, x, juce::jmax (y2, y1 + 1.0f), 1.0f);
+        }
+    }
+
+   #if JUCE_DEBUG
     // Debug overlay: draws the RMS buffer as a symmetric envelope, reflected
     // across the horizontal centre line (the "x axis") like the waveform.
     void drawRmsBuffer (juce::Graphics& g,
@@ -67,68 +113,44 @@ namespace
         g.setColour (juce::Colours::orange.withAlpha (0.85f));
         g.strokePath (envelope, juce::PathStrokeType (1.0f));
     }
+   #endif
 }
-#endif
 
 //==============================================================================
-WaveformDisplay::WaveformDisplay()
-{
-    waveform.addChangeListener (this);
-}
+WaveformDisplay::WaveformDisplay() = default;
 
-WaveformDisplay::~WaveformDisplay()
-{
-    waveform.removeChangeListener (this);
-    waveform.clear();
-}
+WaveformDisplay::~WaveformDisplay() = default;
 
 void WaveformDisplay::setSample (std::shared_ptr<const GrainSample> newSample)
 {
-    if (newSample != nullptr)
-        waveform.setSource (&newSample->grainBuffer,newSample->sampleRate, reinterpret_cast<juce::pointer_sized_int> (newSample.get()));
-    else
-        waveform.clear();
     sample = std::move (newSample);
-    repaint();
-}
-
-void WaveformDisplay::changeListenerCallback (juce::ChangeBroadcaster*)
-{
     repaint();
 }
 
 void WaveformDisplay::paint (juce::Graphics& g)
 {
-
     const auto bounds = getLocalBounds().toFloat();
     const auto area = getLocalBounds();
 
     g.setColour (juce::Colours::black);
     g.fillRoundedRectangle (bounds, 0.0f);
 
-    // center line
-    // g.setColour (juce::Colour (0x22ffffff));
-    // g.drawHorizontalLine (area.getCentreY(), (float) area.getX(), (float) area.getRight());
-
-    if (waveform.getTotalLength() > 0.0)
+    if (sample != nullptr && sample->grainBuffer.getNumSamples() > 0)
     {
         g.setColour (juce::Colours::white);
-        waveform.drawChannels (g, area,0.0, waveform.getTotalLength(),1.0f);
+        drawWaveform (g, area, sample->grainBuffer);
     }
     else
     {
         g.setColour (juce::Colours::white);
-        g.setFont (juce::FontOptions (14.0f));
+        g.setFont (juce_compat::font (14.0f));
         g.drawText ("No sample loaded", getLocalBounds(), juce::Justification::centred);
     }
 
     if (sample != nullptr)
     {
-#if JUCE_DEBUG
+       #if JUCE_DEBUG
         drawRmsBuffer (g, bounds, *sample);
-#endif
+       #endif
     }
-
-    // g.setColour (juce::Colour (0xff3a3a44));
-    // g.drawRoundedRectangle (bounds.reduced (0.5f), 4.0f, 1.0f);
 }

@@ -1,0 +1,13 @@
+diff --git a/modules/juce_audio_processors/processors/juce_AudioPluginInstance.h b/modules/juce_audio_processors/processors/juce_AudioPluginInstance.h
+index fa3825c..6cd797d 100644
+--- a/modules/juce_audio_processors/processors/juce_AudioPluginInstance.h
++++ b/modules/juce_audio_processors/processors/juce_AudioPluginInstance.h
+@@ -116,7 +116,7 @@ protected:
+     AudioPluginInstance() = default;
+     AudioPluginInstance (const BusesProperties& ioLayouts) : AudioProcessor (ioLayouts) {}
+     template <size_t numLayouts>
+-    AudioPluginInstance (const short channelLayoutList[numLayouts][2]) : AudioProcessor (channelLayoutList) {}
++    AudioPluginInstance (const short channelLayoutList[numLayouts][2]) : AudioProcessor() { juce::ignoreUnused (channelLayoutList); }
+ 
+ private:
+     void assertOnceOnDeprecatedMethodUse() const noexcept;

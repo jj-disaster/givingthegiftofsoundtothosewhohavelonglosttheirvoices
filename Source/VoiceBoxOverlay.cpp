@@ -1,4 +1,5 @@
 #include "VoiceBoxOverlay.h"
+#include "JuceCompat.h"
 
 //==============================================================================
 namespace
@@ -29,7 +30,7 @@ void VoiceBox::paint (juce::Graphics& g)
 
     if (getWidth() > 16 && getHeight() > 18)
     {
-        g.setFont (juce::FontOptions (11.0f));
+        g.setFont (juce_compat::font (11.0f));
         g.drawText (juce::String (voiceIndex), getLocalBounds().reduced (3),
                     juce::Justification::topLeft, false);
     }
