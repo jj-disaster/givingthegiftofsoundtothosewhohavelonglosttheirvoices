@@ -43,7 +43,7 @@ and making audio plugins that can be opened inside of digital audio workstations
 - JUCE 8.0.15. (cmake will grab this for u <3)
 
 ## Setup
-```aiignore bash
+```bash
 # clone
 git clone https://github.com/jj-disaster/givingthegiftofsoundtothosewhohavelonglosttheirvoices.git
 
